@@ -1,12 +1,10 @@
 import {
-  ChangeDetectorRef,
   Component,
   ElementRef,
   EventEmitter,
   HostBinding,
   HostListener,
   Output,
-  ViewChild,
 } from '@angular/core';
 import { NavigationOption } from '../navigation-option/navigation-option';
 
@@ -20,20 +18,17 @@ export class Bar {
 
   constructor(
     private elementRef: ElementRef,
-    private cdr: ChangeDetectorRef
   ) {}
 
   protected showInput = false;
 
-  protected focusInputElement() {
-    this.inputElement.nativeElement.focus();
-  }
-
   protected launchInputElement(): void {
     this.showInput = !this.showInput;
+
     if (this.showInput) {
-      this.cdr.detectChanges();
-      this.focusInputElement()
+      const input = document.querySelector<HTMLInputElement>('#inputElement');
+      input?.focus();
+
       this.onConfirmSearch()
     }
   }
@@ -53,9 +48,6 @@ export class Bar {
 
   @Output()
   public toSearch: EventEmitter<string> = new EventEmitter<string>();
-
-  @ViewChild('inputElement')
-  protected inputElement!: ElementRef<HTMLInputElement>;
 
   @HostBinding('class.is_scrolled')
   protected is_scrolled = false;

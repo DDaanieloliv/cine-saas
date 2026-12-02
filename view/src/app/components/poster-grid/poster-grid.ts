@@ -1,8 +1,9 @@
 import { Component, Input, signal } from '@angular/core';
 import { HttpService } from '../../core/services/http.service';
+import { RouterLink } from '@angular/router';
 
 @Component({
-  imports: [],
+  imports: [ RouterLink ],
   selector: 'app-poster-grid',
   styleUrl: './poster-grid.scss',
   templateUrl: './poster-grid.html',

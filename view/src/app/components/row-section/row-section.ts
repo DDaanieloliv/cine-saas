@@ -1,7 +1,8 @@
 import { AfterViewInit, Component, ElementRef, HostListener, OnDestroy } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
 @Component({
-  imports: [],
+  imports: [ RouterLink ],
   selector: 'app-row-section',
   styleUrl: './row-section.scss',
   templateUrl: './row-section.html',

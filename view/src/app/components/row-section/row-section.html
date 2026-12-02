@@ -27,7 +27,10 @@
               <div class="row_viewport" [attr.data-row-id]="block.id" (scroll)="updateRowControls(rowViewport, block.id)" #rowViewport>
                 <div class="related_grid" id="">
                   @for (title of block.related_titles; track title.id) {
-                      <a class="poster_card" href="">
+                      <a class="poster_card"
+                        routerLink="/content"
+                        [queryParams]=""
+                      >
                         <div class="poster_card_image">
                           <picture>
                             <img src="" alt="{{title.type}}  -  {{title.title}}">
