@@ -1,20 +1,208 @@
-import { AfterViewInit, Component, ElementRef, HostListener, OnDestroy } from '@angular/core';
+import {
+  AfterViewInit,
+  Component,
+  ElementRef,
+  HostListener,
+  Input,
+  OnChanges,
+  OnDestroy,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { RelatedSection } from '../../core/model/relatedSection.model';
+import { Poster } from '../../core/model/poster.model';
+import { HttpService } from '../../core/services/http.service';
+import { COLLECTION_DEFINITIONS } from '../../core/constants/collection-definition';
 
 @Component({
-  imports: [ RouterLink ],
+  imports: [RouterLink],
   selector: 'app-row-section',
   styleUrl: './row-section.scss',
   templateUrl: './row-section.html',
 })
-export class RowSection implements AfterViewInit, OnDestroy {
+export class RowSection implements OnChanges, AfterViewInit, OnDestroy {
+
+  private initialized = false;
 
   private frameId: number | null = null;
 
+  @Input()
+  public collectionNames: string[] | null = null;
+
+  @Input()
+  public collectionLimit: number = -1;
+
+  @Input()
+  public posterLimit: number = 10;
+
+  @Input()
+  public singleRow: boolean = false;
+
+  @Input()
+  public poster_title: string | null = null;
+
+  @Input()
+  public type: Poster['type'] | null = null;
+
+  @Input()
+  public year: number | null = null;
+
+  @Input()
+  public countries: string[] | null = null;
+
+  @Input()
+  public genre: string[] | null = null;
+
+  @Input()
+  public language: string | null = null;
+
+  @Input()
+  public editor_pick: boolean | null = null;
+
+  @Input()
+  public collectionIds: number[] | null = null;
+
+  protected blocks: RelatedSection[] = [];
+
+  private readonly defaultCollectionNames: string[] = [
+    'High-Tension Thrillers',
+    'Films That Touch Your Heart',
+    'Nordic Series',
+    'Organised Crime',
+    'Summer Times',
+    'Noir Classics',
+    'European Cinema',
+  ];
 
   constructor(
-    private elementRef: ElementRef<HTMLElement>
+    private elementRef: ElementRef<HTMLElement>,
+    private service: HttpService
   ) {}
+
+  ngOnChanges(): void {
+    if (this.initialized) {
+      this.buildBlocks();
+    }
+  }
+
+  ngOnInit(): void {
+    this.initialized = true;
+    this.buildBlocks();
+  }
+
+  private buildBlocks(): void {
+    const filteredPosters = this.service
+      .mockData()
+      .filter((poster) => this.matchesPosterFilters(poster));
+
+    if (this.singleRow) {
+      this.blocks = [
+        {
+          id: 0,
+          related_head: '',
+          related_titles:
+            this.posterLimit >= 0
+              ? filteredPosters.slice(0, this.posterLimit)
+              : filteredPosters,
+        },
+      ];
+    } else {
+      const names = this.collectionNames ?? this.defaultCollectionNames;
+
+      const collections = COLLECTION_DEFINITIONS.filter((collection) =>
+        names.some(
+          (name) =>
+            name.trim().toLowerCase() === collection.name.trim().toLowerCase()
+        )
+      );
+
+      const limitedCollections =
+        this.collectionLimit >= 0
+          ? collections.slice(0, this.collectionLimit)
+          : collections;
+
+      this.blocks = limitedCollections.map((collection) => {
+        const collectionPosters = filteredPosters.filter((poster) =>
+          poster.collectionIds.includes(collection.id)
+        );
+
+        return {
+          id: collection.id,
+          related_head: collection.name,
+          related_titles:
+            this.posterLimit >= 0
+              ? collectionPosters.slice(0, this.posterLimit)
+              : collectionPosters,
+        };
+      });
+    }
+
+    if (this.frameId !== null) {
+      cancelAnimationFrame(this.frameId);
+    }
+
+    this.frameId = requestAnimationFrame(() => {
+      this.frameId = null;
+      this.updateAllRowControls();
+      this.updateRowOpacities();
+    });
+  }
+
+  private matchesPosterFilters(poster: Poster): boolean {
+    const titleFilter = this.poster_title?.trim().toLowerCase();
+
+    const matchesTitle =
+      !titleFilter ||
+      poster.poster_title.toLowerCase().includes(titleFilter);
+
+    const matchesType =
+      this.type === null || this.type === undefined || poster.type === this.type;
+
+    const matchesYear =
+      this.year === null || this.year === undefined || poster.year === this.year;
+
+    const matchesCountries =
+      !this.countries?.length ||
+      this.countries.some((country) =>
+        poster.countries.some(
+          (posterCountry) =>
+            posterCountry.trim().toLowerCase() === country.trim().toLowerCase()
+        )
+      );
+
+    const matchesGenre =
+      !this.genre?.length ||
+      this.genre.some((genre) =>
+        poster.genre.some(
+          (posterGenre) =>
+            posterGenre.trim().toLowerCase() === genre.trim().toLowerCase()
+        )
+      );
+
+    const matchesLanguage =
+      this.language === null ||
+      this.language === undefined ||
+      poster.language.trim().toLowerCase() === this.language.trim().toLowerCase();
+
+    const matchesEditorPick =
+      this.editor_pick === null ||
+      this.editor_pick === undefined ||
+      poster.editor_pick === this.editor_pick;
+
+    const matchesCollectionIds =
+      !this.collectionIds?.length ||
+      this.collectionIds.some((id) => poster.collectionIds.includes(id));
+
+    return (
+      matchesTitle &&
+      matchesType &&
+      matchesYear &&
+      matchesCountries &&
+      matchesGenre &&
+      matchesLanguage &&
+      matchesEditorPick &&
+      matchesCollectionIds
+    );
+  }
 
   ngAfterViewInit(): void {
     this.updateRowOpacities();
@@ -28,27 +216,22 @@ export class RowSection implements AfterViewInit, OnDestroy {
   }
 
   protected rowControls: Record<
-  number,
-  {
-    canScrollLeft: boolean;
-    canScrollRight: boolean;
-  }
+    number,
+    {
+      canScrollLeft: boolean;
+      canScrollRight: boolean;
+    }
   > = {};
 
-  protected updateRowControls(
-    viewport: HTMLElement,
-    rowId: number
-  ): void {
-    const maxScrollLeft =
-      viewport.scrollWidth - viewport.clientWidth;
+  protected updateRowControls(viewport: HTMLElement, rowId: number): void {
+    const maxScrollLeft = viewport.scrollWidth - viewport.clientWidth;
 
     this.rowControls = {
       ...this.rowControls,
       [rowId]: {
         canScrollLeft: viewport.scrollLeft > 0,
-        canScrollRight:
-          viewport.scrollLeft < maxScrollLeft - 1
-      }
+        canScrollRight: viewport.scrollLeft < maxScrollLeft - 1,
+      },
     };
   }
 
@@ -56,9 +239,9 @@ export class RowSection implements AfterViewInit, OnDestroy {
     const viewports =
       this.elementRef.nativeElement.querySelectorAll<HTMLElement>(
         '.row_viewport'
-    );
+      );
 
-    viewports.forEach(viewport => {
+    viewports.forEach((viewport) => {
       const rowId = Number(viewport.dataset['rowId']);
 
       if (Number.isFinite(rowId)) {
@@ -70,10 +253,14 @@ export class RowSection implements AfterViewInit, OnDestroy {
   @HostListener('window:resize')
   protected onWindowResize(): void {
     this.updateAllRowControls();
+    this.updateRowOpacities();
   }
 
   @HostListener('window:scroll')
-  @HostListener('window:resize')
+  protected onWindowScroll(): void {
+    this.updateRowOpacities();
+  }
+
   protected updateRowOpacities(): void {
     if (this.frameId !== null) {
       cancelAnimationFrame(this.frameId);
@@ -110,107 +297,10 @@ export class RowSection implements AfterViewInit, OnDestroy {
     });
   }
 
-  protected scrollRow(
-    viewport: HTMLElement,
-    direction: number
-  ): void {
+  protected scrollRow(viewport: HTMLElement, direction: number): void {
     viewport.scrollBy({
       left: direction * viewport.clientWidth * 0.85,
-      behavior: 'smooth'
+      behavior: 'smooth',
     });
   }
-
-  protected blocks = [
-    {
-      id: 1,
-      related_head: "Best of the 21st Century",
-      related_titles: [
-        { id: 1, title: "The Lives of Others", type: "movie" },
-        { id: 2, title: "Dark", type: "series" },
-        { id: 3, title: "The Intouchables", type: "movie" },
-        { id: 4, title: "Inception", type: "movie" },
-        { id: 5, title: "Breaking Bad", type: "series" },
-        { id: 6, title: "Whiplash", type: "movie" },
-        { id: 7, title: "Chernobyl", type: "series" }
-      ]
-    },
-    {
-      id: 2,
-      related_head: "Essential European Cinema",
-      related_titles: [
-        { id: 1, title: "Cinema Paradiso", type: "movie" },
-        { id: 2, title: "Babylon Berlin", type: "series" },
-        { id: 3, title: "Amélie", type: "movie" },
-        { id: 4, title: "The Hunt", type: "movie" },
-        { id: 5, title: "Lupin", type: "series" },
-        { id: 6, title: "The Lives of Others", type: "movie" },
-        { id: 7, title: "Dark", type: "series" }
-      ]
-    },
-    {
-      id: 3,
-      related_head: "Award-Winning Films",
-      related_titles: [
-        { id: 1, title: "Parasite", type: "movie" },
-        { id: 2, title: "The Crown", type: "series" },
-        { id: 3, title: "Anatomy of a Fall", type: "movie" },
-        { id: 4, title: "Everything Everywhere All at Once", type: "movie" },
-        { id: 5, title: "Succession", type: "series" },
-        { id: 6, title: "Nomadland", type: "movie" },
-        { id: 7, title: "The Queen's Gambit", type: "series" }
-      ]
-    },
-    {
-      id: 4,
-      related_head: "Crime and Mystery",
-      related_titles: [
-        { id: 1, title: "The Girl with the Dragon Tattoo", type: "movie" },
-        { id: 2, title: "Mindhunter", type: "series" },
-        { id: 3, title: "The Bridge", type: "series" },
-        { id: 4, title: "Zodiac", type: "movie" },
-        { id: 5, title: "True Detective", type: "series" },
-        { id: 6, title: "Prisoners", type: "movie" },
-        { id: 7, title: "Mare of Easttown", type: "series" }
-      ]
-    },
-    {
-      id: 5,
-      related_head: "Science Fiction and Fantasy",
-      related_titles: [
-        { id: 1, title: "Dune", type: "movie" },
-        { id: 2, title: "Dark Matter", type: "series" },
-        { id: 3, title: "Interstellar", type: "movie" },
-        { id: 4, title: "Arrival", type: "movie" },
-        { id: 5, title: "The Expanse", type: "series" },
-        { id: 6, title: "Blade Runner 2049", type: "movie" },
-        { id: 7, title: "Severance", type: "series" }
-      ]
-    },
-    {
-      id: 6,
-      related_head: "Drama and Human Stories",
-      related_titles: [
-        { id: 1, title: "The Shawshank Redemption", type: "movie" },
-        { id: 2, title: "Normal People", type: "series" },
-        { id: 3, title: "Manchester by the Sea", type: "movie" },
-        { id: 4, title: "The Pursuit of Happyness", type: "movie" },
-        { id: 5, title: "This Is Us", type: "series" },
-        { id: 6, title: "Atonement", type: "movie" },
-        { id: 7, title: "Maid", type: "series" }
-      ]
-    },
-    {
-      id: 7,
-      related_head: "Contemporary Favorites",
-      related_titles: [
-        { id: 1, title: "Poor Things", type: "movie" },
-        { id: 2, title: "The Bear", type: "series" },
-        { id: 3, title: "Everything Everywhere All at Once", type: "movie" },
-        { id: 4, title: "Oppenheimer", type: "movie" },
-        { id: 5, title: "The Last of Us", type: "series" },
-        { id: 6, title: "Barbie", type: "movie" },
-        { id: 7, title: "Shōgun", type: "series" }
-      ]
-    }
-  ];
 }

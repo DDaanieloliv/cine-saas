@@ -12,11 +12,15 @@ export class CollectionTheme {
 
   private route = inject(ActivatedRoute)
 
-  protected themeCollection: string = '';
+  protected themeCollectionId: number | null = null;
 
   ngOnInit() {
     this.route.queryParamMap.subscribe(params => {
-      this.themeCollection = params.get('theme') ?? '';
+      const theme = params.get('theme');
+
+      this.themeCollectionId = theme !== null
+        ? Number(theme)
+        : null;
     })
   }
 }

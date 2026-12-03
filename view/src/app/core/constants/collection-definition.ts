@@ -1,4 +1,4 @@
-import { Collection } from "../model/collectionCard.model";
+import { Collection } from "../model/collection.model";
 
 export const COLLECTION_DEFINITIONS: readonly Collection[] = [
   { id: 1, name: 'High-Tension Thrillers' },

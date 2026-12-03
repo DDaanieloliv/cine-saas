@@ -1,9 +1,10 @@
 import { Component, Input, signal } from '@angular/core';
-import { HttpService } from '../../core/services/http.service';
 import { RouterLink } from '@angular/router';
 
+import { HttpService } from '../../core/services/http.service';
+
 @Component({
-  imports: [ RouterLink ],
+  imports: [RouterLink],
   selector: 'app-poster-grid',
   styleUrl: './poster-grid.scss',
   templateUrl: './poster-grid.html',
@@ -17,23 +18,32 @@ export class PosterGrid {
   }
 
   @Input()
-  public contentTheme: string = '';
+  public collectionId: number | null = null;
+
   @Input()
   public tabSelectedOption: string = '';
+
   @Input()
   public matchBySearch: string = '';
+
   @Input()
   public matchByCountry: string = '';
+
   @Input()
   public matchByGenre: string = '';
+
   @Input()
   public matchByLanguage: string = '';
+
   @Input()
   public matchByDecade: string = '';
+
   @Input()
   public isChoosedByEditor: boolean = false;
+
   @Input()
   public yearDescendin: string = '';
+
 
   protected filterContents() {
     const normalize = (value: string): string =>
@@ -45,7 +55,6 @@ export class PosterGrid {
     const genre = normalize(this.matchByGenre);
     const language = normalize(this.matchByLanguage);
     const decade = normalize(this.matchByDecade);
-    const theme = normalize(this.contentTheme);
 
     const hasTypeFilter = type !== '' && type !== 'all';
 
@@ -61,7 +70,7 @@ export class PosterGrid {
     const hasDecadeFilter =
       decade !== '' && decade !== 'all decades';
 
-    const hasThemeFilter = theme !== '';
+    const hasCollectionFilter = this.collectionId !== null;
 
     const decadeStart = hasDecadeFilter
       ? Number(decade.replace(/s$/i, ''))
@@ -73,7 +82,7 @@ export class PosterGrid {
 
         return this.contents()
         .filter((content) => {
-          const contentYear = Number(content.year);
+          const contentYear = content.year;
 
           const matchesType =
             !hasTypeFilter ||
@@ -85,11 +94,17 @@ export class PosterGrid {
 
           const matchesCountry =
             !hasCountryFilter ||
-            normalize(content.countries).includes(country);
+            content.countries.some(
+              (contentCountry) =>
+              normalize(contentCountry).includes(country)
+          );
 
           const matchesGenre =
             !hasGenreFilter ||
-            normalize(content.genre).includes(genre);
+            content.genre.some(
+              (contentGenre) =>
+              normalize(contentGenre).includes(genre)
+          );
 
           const matchesLanguage =
             !hasLanguageFilter ||
@@ -108,11 +123,9 @@ export class PosterGrid {
             !this.isChoosedByEditor ||
             content.editor_pick;
 
-          const matchesTheme =
-            !hasThemeFilter ||
-            content.byCollection.some(
-              (collection) => normalize(collection).includes(theme)
-          );
+          const matchesCollection =
+            !hasCollectionFilter ||
+            content.collectionIds.includes(this.collectionId!);
 
           return (
             matchesType &&
@@ -122,16 +135,13 @@ export class PosterGrid {
               matchesLanguage &&
               matchesDecade &&
               matchesEditor &&
-              matchesTheme
+              matchesCollection
           );
         })
         .sort((a, b) => {
-          const yearA = Number(a.year);
-          const yearB = Number(b.year);
-
           return this.yearDescendin === 'asc'
-            ? yearA - yearB
-            : yearB - yearA;
+            ? a.year - b.year
+            : b.year - a.year;
         });
   }
 }
