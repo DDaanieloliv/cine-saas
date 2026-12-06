@@ -1,20 +1,25 @@
 <section class="row_section">
-  <div class="container" id="">
+  <div
+    class="container"
+    [class.isContentPage]="isContentPage"
+  >
     <div class="data_rows_container" id="">
 
-      @for (block of blocks; track block.id) {
+      @for (poster of posters; track poster.id) {
         <div class="row_block" id="">
           <section class="related">
 
-            <div class="related_head" id="">
+          @if (!isContentPage) {
+            <div class="related_head" >
               <h2 class="label related_heading">
-                {{ block.related_head }}
+                {{ poster.related_head }}
               </h2>
             </div>
+          }
 
             <!-- Carousel Component -->
             <div class="row_scroller" id="">
-              @if (rowControls[block.id]?.canScrollLeft) {
+              @if (rowControls[poster.id]?.canScrollLeft) {
                 <button
                   type="button"
                   class="btn_left row_button"
@@ -24,9 +29,14 @@
                   <i class="bi bi-chevron-left"></i>
                   </button>
               }
-              <div class="row_viewport" [attr.data-row-id]="block.id" (scroll)="updateRowControls(rowViewport, block.id)" #rowViewport>
+              <div
+                class="row_viewport"
+                [attr.data-row-id]="poster.id"
+                (scroll)="updateRowControls(rowViewport, poster.id)"
+                #rowViewport
+              >
                 <div class="related_grid" id="">
-                  @for (title of block.related_titles; track title.id) {
+                  @for (title of poster.related_titles; track title.id) {
                       <a class="poster_card"
                         routerLink="/content"
                         [queryParams]=""
@@ -35,12 +45,23 @@
                           <picture>
                             <img src="" alt="{{title.type}}  -  {{title.poster_title}}">
                           </picture>
+                          <span class="poster_card_type">{{title.type}}</span>
+                          @if (title.editor_pick && isContentPage){
+                            <span class="poster_card_choosed_by_editor">• Choosed By Editor</span>
+                          }
                         </div>
+
+                        @if (isContentPage){
+                          <div class="poster_card_info" id="">
+                            <p class="poster_card_title">{{title.poster_title}}</p>
+                            <p class="poster_card_meta">{{title.countries}} · {{title.year}}</p>
+                          </div>
+                        }
                       </a>
                   }
                 </div>
               </div>
-              @if (rowControls[block.id]?.canScrollRight) {
+              @if (rowControls[poster.id]?.canScrollRight) {
                 <button
                   type="button"
                   class="btn_right row_button"

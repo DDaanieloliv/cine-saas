@@ -12,8 +12,11 @@ import { HttpService } from '../../core/services/http.service';
 export class PosterGrid {
 
   protected contents;
+  private frameId: number | null = null;
 
-  constructor(private http: HttpService) {
+  constructor(
+    private http: HttpService,
+  ) {
     this.contents = signal(this.http.mockData());
   }
 
@@ -44,6 +47,11 @@ export class PosterGrid {
   @Input()
   public yearDescendin: string = '';
 
+  ngOnDestroy(): void {
+    if (this.frameId !== null) {
+      cancelAnimationFrame(this.frameId);
+    }
+  }
 
   protected filterContents() {
     const normalize = (value: string): string =>
@@ -57,75 +65,47 @@ export class PosterGrid {
     const decade = normalize(this.matchByDecade);
 
     const hasTypeFilter = type !== '' && type !== 'all';
-
-    const hasCountryFilter =
-      country !== '' && country !== 'all countries';
-
-    const hasGenreFilter =
-      genre !== '' && genre !== 'all genres';
-
-    const hasLanguageFilter =
-      language !== '' && language !== 'all languages';
-
-    const hasDecadeFilter =
-      decade !== '' && decade !== 'all decades';
-
+    const hasCountryFilter = country !== '' && country !== 'all countries';
+    const hasGenreFilter = genre !== '' && genre !== 'all genres';
+    const hasLanguageFilter = language !== '' && language !== 'all languages';
+    const hasDecadeFilter = decade !== '' && decade !== 'all decades';
     const hasCollectionFilter = this.collectionId !== null;
 
     const decadeStart = hasDecadeFilter
       ? Number(decade.replace(/s$/i, ''))
       : null;
+      const decadeEnd = decadeStart !== null ? decadeStart + 9 : null;
 
-      const decadeEnd = decadeStart !== null
-        ? decadeStart + 9
-        : null;
+      return this.contents()
+      .filter((content) => {
+        const contentYear = content.year;
 
-        return this.contents()
-        .filter((content) => {
-          const contentYear = content.year;
-
-          const matchesType =
-            !hasTypeFilter ||
-            normalize(content.type) === type;
-
-          const matchesSearch =
-            !search ||
-            normalize(content.poster_title).includes(search);
-
-          const matchesCountry =
-            !hasCountryFilter ||
-            content.countries.some(
-              (contentCountry) =>
-              normalize(contentCountry).includes(country)
+        const matchesType =
+          !hasTypeFilter || normalize(content.type) === type;
+        const matchesSearch =
+          !search || normalize(content.poster_title).includes(search);
+        const matchesCountry =
+          !hasCountryFilter ||
+          content.countries.some((contentCountry) =>
+           normalize(contentCountry).includes(country)
           );
-
           const matchesGenre =
             !hasGenreFilter ||
-            content.genre.some(
-              (contentGenre) =>
-              normalize(contentGenre).includes(genre)
+            content.genre.some((contentGenre) =>
+           normalize(contentGenre).includes(genre)
           );
-
           const matchesLanguage =
-            !hasLanguageFilter ||
-            normalize(content.language).includes(language);
-
+            !hasLanguageFilter || normalize(content.language).includes(language);
           const matchesDecade =
             !hasDecadeFilter ||
-            (
-              decadeStart !== null &&
-                decadeEnd !== null &&
-                contentYear >= decadeStart &&
-                contentYear <= decadeEnd
-          );
-
+            (decadeStart !== null &&
+             decadeEnd !== null &&
+             contentYear >= decadeStart &&
+             contentYear <= decadeEnd);
           const matchesEditor =
-            !this.isChoosedByEditor ||
-            content.editor_pick;
-
+            !this.isChoosedByEditor || content.editor_pick;
           const matchesCollection =
-            !hasCollectionFilter ||
-            content.collectionIds.includes(this.collectionId!);
+            !hasCollectionFilter || content.collectionIds.includes(this.collectionId!);
 
           return (
             matchesType &&
@@ -137,11 +117,9 @@ export class PosterGrid {
               matchesEditor &&
               matchesCollection
           );
-        })
-        .sort((a, b) => {
-          return this.yearDescendin === 'asc'
-            ? a.year - b.year
-            : b.year - a.year;
-        });
+      })
+      .sort((a, b) =>
+            this.yearDescendin === 'asc' ? a.year - b.year : b.year - a.year
+           );
   }
 }

@@ -7,7 +7,7 @@ import {
   OnChanges,
   OnDestroy,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { RelatedSection } from '../../core/model/relatedSection.model';
 import { Poster } from '../../core/model/poster.model';
 import { HttpService } from '../../core/services/http.service';
@@ -21,21 +21,13 @@ import { COLLECTION_DEFINITIONS } from '../../core/constants/collection-definiti
 })
 export class RowSection implements OnChanges, AfterViewInit, OnDestroy {
 
-  private initialized = false;
-
   private frameId: number | null = null;
 
   @Input()
-  public collectionNames: string[] | null = null;
-
-  @Input()
-  public collectionLimit: number = -1;
+  public collectionId: number | null = null;
 
   @Input()
   public posterLimit: number = 10;
-
-  @Input()
-  public singleRow: boolean = false;
 
   @Input()
   public poster_title: string | null = null;
@@ -58,10 +50,11 @@ export class RowSection implements OnChanges, AfterViewInit, OnDestroy {
   @Input()
   public editor_pick: boolean | null = null;
 
-  @Input()
-  public collectionIds: number[] | null = null;
+  private selectedRandomCollectionId: number | null = null;
 
-  protected blocks: RelatedSection[] = [];
+  protected posters: RelatedSection[] = [];
+
+  protected isContentPage = false;
 
   private readonly defaultCollectionNames: string[] = [
     'High-Tension Thrillers',
@@ -73,155 +66,21 @@ export class RowSection implements OnChanges, AfterViewInit, OnDestroy {
     'European Cinema',
   ];
 
-  constructor(
-    private elementRef: ElementRef<HTMLElement>,
-    private service: HttpService
-  ) {}
-
-  ngOnChanges(): void {
-    if (this.initialized) {
-      this.buildBlocks();
-    }
-  }
-
-  ngOnInit(): void {
-    this.initialized = true;
-    this.buildBlocks();
-  }
-
-  private buildBlocks(): void {
-    const filteredPosters = this.service
-      .mockData()
-      .filter((poster) => this.matchesPosterFilters(poster));
-
-    if (this.singleRow) {
-      this.blocks = [
-        {
-          id: 0,
-          related_head: '',
-          related_titles:
-            this.posterLimit >= 0
-              ? filteredPosters.slice(0, this.posterLimit)
-              : filteredPosters,
-        },
-      ];
-    } else {
-      const names = this.collectionNames ?? this.defaultCollectionNames;
-
-      const collections = COLLECTION_DEFINITIONS.filter((collection) =>
-        names.some(
-          (name) =>
-            name.trim().toLowerCase() === collection.name.trim().toLowerCase()
-        )
-      );
-
-      const limitedCollections =
-        this.collectionLimit >= 0
-          ? collections.slice(0, this.collectionLimit)
-          : collections;
-
-      this.blocks = limitedCollections.map((collection) => {
-        const collectionPosters = filteredPosters.filter((poster) =>
-          poster.collectionIds.includes(collection.id)
-        );
-
-        return {
-          id: collection.id,
-          related_head: collection.name,
-          related_titles:
-            this.posterLimit >= 0
-              ? collectionPosters.slice(0, this.posterLimit)
-              : collectionPosters,
-        };
-      });
-    }
-
-    if (this.frameId !== null) {
-      cancelAnimationFrame(this.frameId);
-    }
-
-    this.frameId = requestAnimationFrame(() => {
-      this.frameId = null;
-      this.updateAllRowControls();
-      this.updateRowOpacities();
-    });
-  }
-
-  private matchesPosterFilters(poster: Poster): boolean {
-    const titleFilter = this.poster_title?.trim().toLowerCase();
-
-    const matchesTitle =
-      !titleFilter ||
-      poster.poster_title.toLowerCase().includes(titleFilter);
-
-    const matchesType =
-      this.type === null || this.type === undefined || poster.type === this.type;
-
-    const matchesYear =
-      this.year === null || this.year === undefined || poster.year === this.year;
-
-    const matchesCountries =
-      !this.countries?.length ||
-      this.countries.some((country) =>
-        poster.countries.some(
-          (posterCountry) =>
-            posterCountry.trim().toLowerCase() === country.trim().toLowerCase()
-        )
-      );
-
-    const matchesGenre =
-      !this.genre?.length ||
-      this.genre.some((genre) =>
-        poster.genre.some(
-          (posterGenre) =>
-            posterGenre.trim().toLowerCase() === genre.trim().toLowerCase()
-        )
-      );
-
-    const matchesLanguage =
-      this.language === null ||
-      this.language === undefined ||
-      poster.language.trim().toLowerCase() === this.language.trim().toLowerCase();
-
-    const matchesEditorPick =
-      this.editor_pick === null ||
-      this.editor_pick === undefined ||
-      poster.editor_pick === this.editor_pick;
-
-    const matchesCollectionIds =
-      !this.collectionIds?.length ||
-      this.collectionIds.some((id) => poster.collectionIds.includes(id));
-
-    return (
-      matchesTitle &&
-      matchesType &&
-      matchesYear &&
-      matchesCountries &&
-      matchesGenre &&
-      matchesLanguage &&
-      matchesEditorPick &&
-      matchesCollectionIds
-    );
-  }
-
-  ngAfterViewInit(): void {
-    this.updateRowOpacities();
-    this.updateAllRowControls();
-  }
-
-  ngOnDestroy(): void {
-    if (this.frameId !== null) {
-      cancelAnimationFrame(this.frameId);
-    }
-  }
-
-  protected rowControls: Record<
-    number,
-    {
+  protected rowControls: Record<number, {
       canScrollLeft: boolean;
       canScrollRight: boolean;
-    }
-  > = {};
+    }> = {};
+
+  @HostListener('window:resize')
+  protected onWindowResize(): void {
+    this.updateAllRowControls();
+    this.updateRowOpacities();
+  }
+
+  @HostListener('window:scroll')
+  protected onWindowScroll(): void {
+    this.updateRowOpacities();
+  }
 
   protected updateRowControls(viewport: HTMLElement, rowId: number): void {
     const maxScrollLeft = viewport.scrollWidth - viewport.clientWidth;
@@ -248,17 +107,6 @@ export class RowSection implements OnChanges, AfterViewInit, OnDestroy {
         this.updateRowControls(viewport, rowId);
       }
     });
-  }
-
-  @HostListener('window:resize')
-  protected onWindowResize(): void {
-    this.updateAllRowControls();
-    this.updateRowOpacities();
-  }
-
-  @HostListener('window:scroll')
-  protected onWindowScroll(): void {
-    this.updateRowOpacities();
   }
 
   protected updateRowOpacities(): void {
@@ -302,5 +150,148 @@ export class RowSection implements OnChanges, AfterViewInit, OnDestroy {
       left: direction * viewport.clientWidth * 0.85,
       behavior: 'smooth',
     });
+  }
+
+  constructor(
+    private elementRef: ElementRef<HTMLElement>,
+    private service: HttpService,
+    private r: Router,
+  ) {
+    this.isContentPage = this.r.url === '/content';
+  }
+
+  ngOnChanges(): void {
+      this.buildPosters();
+  }
+
+  ngAfterViewInit(): void {
+    this.updateRowOpacities();
+    this.updateAllRowControls();
+  }
+
+  ngOnDestroy(): void {
+    if (this.frameId !== null) {
+      cancelAnimationFrame(this.frameId);
+    }
+  }
+
+
+private buildPosters(): void {
+  const filteredPosters = this.service
+    .mockData()
+    .filter((poster) => this.matchesPosterFilters(poster));
+
+  const availableCollections = COLLECTION_DEFINITIONS.filter((collection) =>
+    filteredPosters.some((poster) =>
+      poster.collectionIds.includes(collection.id)
+    )
+  );
+
+  let selectedCollection = null;
+
+  if (this.collectionId !== null) {
+    selectedCollection =
+      COLLECTION_DEFINITIONS.find(
+        (collection) => collection.id === this.collectionId
+      ) ?? null;
+
+  } else {
+    selectedCollection =
+      availableCollections.find(
+        (collection) =>
+          collection.id === this.selectedRandomCollectionId
+      ) ?? null;
+
+    if (!selectedCollection && availableCollections.length > 0) {
+      const randomIndex = Math.floor(
+        Math.random() * availableCollections.length
+      );
+
+      selectedCollection = availableCollections[randomIndex];
+    }
+
+    this.selectedRandomCollectionId = selectedCollection?.id ?? null;
+  }
+
+  if (!selectedCollection) {
+    this.posters = [];
+  } else {
+    const collectionPosters = filteredPosters.filter((poster) =>
+      poster.collectionIds.includes(selectedCollection.id)
+    );
+
+    this.posters = [
+      {
+        id: selectedCollection.id,
+        related_head: selectedCollection.name,
+        related_titles:
+          this.posterLimit >= 0
+            ? collectionPosters.slice(0, this.posterLimit)
+            : collectionPosters,
+      },
+    ];
+  }
+
+  if (this.frameId !== null) {
+    cancelAnimationFrame(this.frameId);
+  }
+
+  this.frameId = requestAnimationFrame(() => {
+    this.frameId = null;
+    this.updateAllRowControls();
+    this.updateRowOpacities();
+  });
+}
+
+  private matchesPosterFilters(poster: Poster): boolean {
+    const titleFilter = this.poster_title?.trim().toLowerCase();
+
+    const matchesTitle =
+      !titleFilter ||
+      poster.poster_title.toLowerCase().includes(titleFilter);
+
+    const matchesType =
+      this.type === null || this.type === undefined || poster.type === this.type;
+
+    const matchesYear =
+      this.year === null || this.year === undefined || poster.year === this.year;
+
+    const matchesCountries =
+      !this.countries?.length ||
+      this.countries.some((country) =>
+        poster.countries.some(
+          (posterCountry) =>
+            posterCountry.trim().toLowerCase() === country.trim().toLowerCase()
+        )
+      );
+
+    const matchesGenre =
+      !this.genre?.length ||
+      this.genre.some((genre) =>
+        poster.genre.some(
+          (posterGenre) =>
+            posterGenre.trim().toLowerCase() === genre.trim().toLowerCase()
+        )
+      );
+
+    const matchesLanguage =
+      this.language === null ||
+      this.language === undefined ||
+      poster.language.trim().toLowerCase() === this.language.trim().toLowerCase();
+
+    const matchesEditorPick =
+      this.editor_pick === null ||
+      this.editor_pick === undefined ||
+      poster.editor_pick === this.editor_pick;
+
+    return (
+      matchesTitle &&
+        matchesType &&
+        matchesYear &&
+        matchesCountries &&
+        matchesGenre &&
+        matchesLanguage &&
+        matchesEditorPick
+    );
   }
 }
