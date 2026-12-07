@@ -1,10 +1,10 @@
-import { Component } from '@angular/core';
+import { Component, Input, OnChanges } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { HttpService } from '../../core/services/http.service';
 import { CollectionCard } from '../../core/model/collectionCard.model';
-import { COLLECTION_DEFINITIONS } from '../../core/constants/collection-definition';
 import { COLLECTION_PALETTES } from '../../core/constants/collection-palletes';
+import { Collection } from '../../core/model/collection.model';
 
 @Component({
   selector: 'app-collection-grid',
@@ -12,18 +12,25 @@ import { COLLECTION_PALETTES } from '../../core/constants/collection-palletes';
   templateUrl: './collection-grid.html',
   styleUrl: './collection-grid.scss',
 })
-export class CollectionGrid {
+export class CollectionGrid implements OnChanges {
+
+  @Input()
+  public respectiveContentId: number | null = null;
+
+  protected relatedCollectionsToContent: Collection[] = [];
 
   protected collections: CollectionCard[] = [];
 
-  constructor(private http: HttpService) {
-    const posters = this.http.mockData();
+  protected allCollections: CollectionCard[] = [];
 
-    this.collections = COLLECTION_DEFINITIONS.map((collection, index) => {
 
-      const collectionPosters = posters.filter((poster) =>
-        poster.collectionIds.includes(collection.id)
-      );
+  constructor(
+    private http: HttpService,
+  ) {
+
+    this.allCollections = this.http.getAllCollections().map((collection, index) => {
+
+      const collectionPosters = this.http.getPostersByCollectionId(collection.id);
 
       return {
         ...collection,
@@ -37,5 +44,29 @@ export class CollectionGrid {
         palette: COLLECTION_PALETTES[index % COLLECTION_PALETTES.length],
       };
     });
+
+    this.collections = this.allCollections;
+  }
+
+  ngOnChanges(): void {
+
+    if (this.respectiveContentId === null) {
+      this.relatedCollectionsToContent = [];
+      this.collections = this.allCollections;
+      return;
+    }
+
+    this.relatedCollectionsToContent = this.http
+      .getCollectionsByPosterId(this.respectiveContentId);
+
+    const relatedCollectionIds = new Set(
+      this.relatedCollectionsToContent.map(
+        (collection) => collection.id
+      )
+    );
+
+    this.collections = this.allCollections.filter(
+      (collection) => relatedCollectionIds.has(collection.id)
+    );
   }
 }

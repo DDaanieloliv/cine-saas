@@ -17,10 +17,15 @@
     <section class="related is_visible">
       <div class="related__head" id="">
         <h2 class="label related__heading">
-          More of [...]
+          More From {{relatedCollections.at(0)}}
         </h2>
       </div>
 
+      <app-row-section
+        [defaultCollectionNames]="relatedCollections"
+        [rowLimit]=1
+        [posterLimit]="10"
+        />
 
     </section>
   </div>

@@ -33,13 +33,14 @@
                 class="row_viewport"
                 [attr.data-row-id]="poster.id"
                 (scroll)="updateRowControls(rowViewport, poster.id)"
+                (mouseenter)="onMouseEnterCarousel()"
                 #rowViewport
               >
                 <div class="related_grid" id="">
                   @for (title of poster.related_titles; track title.id) {
                       <a class="poster_card"
                         routerLink="/content"
-                        [queryParams]=""
+                        [queryParams]="{title: title.id}"
                       >
                         <div class="poster_card_image">
                           <picture>

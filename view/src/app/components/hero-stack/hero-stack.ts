@@ -18,18 +18,11 @@ export class HeroStack {
     { id: 5, title: 'Movie 5' },
   ];
 
-  private autoplayInterval?: ReturnType<typeof setInterval>;
 
   ngOnInit(): void {
-    this.autoplayInterval = setInterval(() => {
+    setInterval(() => {
       this.nextCard();
     }, 4000);
-  }
-
-  ngOnDestroy(): void {
-    if (this.autoplayInterval) {
-      clearInterval(this.autoplayInterval);
-    }
   }
 
   private nextCard(): void {

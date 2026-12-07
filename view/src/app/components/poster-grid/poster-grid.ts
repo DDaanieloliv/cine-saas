@@ -17,7 +17,7 @@ export class PosterGrid {
   constructor(
     private http: HttpService,
   ) {
-    this.contents = signal(this.http.mockData());
+    this.contents = signal(this.http.getAllPosters());
   }
 
   @Input()
@@ -71,6 +71,14 @@ export class PosterGrid {
     const hasDecadeFilter = decade !== '' && decade !== 'all decades';
     const hasCollectionFilter = this.collectionId !== null;
 
+    const collectionPosterIds = hasCollectionFilter
+      ? new Set(
+        this.http
+        .getPostersByCollectionId(this.collectionId!)
+        .map((poster) => poster.id)
+      )
+        : null;
+
     const decadeStart = hasDecadeFilter
       ? Number(decade.replace(/s$/i, ''))
       : null;
@@ -105,7 +113,8 @@ export class PosterGrid {
           const matchesEditor =
             !this.isChoosedByEditor || content.editor_pick;
           const matchesCollection =
-            !hasCollectionFilter || content.collectionIds.includes(this.collectionId!);
+            !hasCollectionFilter ||
+            collectionPosterIds!.has(content.id);
 
           return (
             matchesType &&

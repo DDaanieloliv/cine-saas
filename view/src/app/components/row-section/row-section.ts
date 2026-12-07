@@ -1,17 +1,15 @@
 import {
-  AfterViewInit,
   Component,
   ElementRef,
   HostListener,
   Input,
   OnChanges,
-  OnDestroy,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { RelatedSection } from '../../core/model/relatedSection.model';
 import { Poster } from '../../core/model/poster.model';
 import { HttpService } from '../../core/services/http.service';
-import { COLLECTION_DEFINITIONS } from '../../core/constants/collection-definition';
+import { Collection } from '../../core/model/collection.model';
 
 @Component({
   imports: [RouterLink],
@@ -19,9 +17,10 @@ import { COLLECTION_DEFINITIONS } from '../../core/constants/collection-definiti
   styleUrl: './row-section.scss',
   templateUrl: './row-section.html',
 })
-export class RowSection implements OnChanges, AfterViewInit, OnDestroy {
+export class RowSection implements OnChanges {
 
-  private frameId: number | null = null;
+  @Input()
+  public rowLimit: number = -1;
 
   @Input()
   public collectionId: number | null = null;
@@ -74,13 +73,34 @@ export class RowSection implements OnChanges, AfterViewInit, OnDestroy {
 
   @HostListener('window:resize')
   protected onWindowResize(): void {
-    this.updateAllRowControls();
     this.updateRowOpacities();
   }
 
   @HostListener('window:scroll')
   protected onWindowScroll(): void {
     this.updateRowOpacities();
+  }
+
+  protected onMouseEnterCarousel() {
+    const viewports =
+      this.elementRef.nativeElement.querySelectorAll<HTMLElement>(
+        '.row_viewport'
+    );
+
+    viewports.forEach((viewport) => {
+      const rowId = Number(viewport.dataset['rowId']);
+
+      if (Number.isFinite(rowId)) {
+        this.updateRowControls(viewport, rowId);
+      }
+    });
+  }
+
+  protected scrollRow(viewport: HTMLElement, direction: number): void {
+    viewport.scrollBy({
+      left: direction * viewport.clientWidth * 0.85,
+      behavior: 'smooth',
+    });
   }
 
   protected updateRowControls(viewport: HTMLElement, rowId: number): void {
@@ -95,62 +115,32 @@ export class RowSection implements OnChanges, AfterViewInit, OnDestroy {
     };
   }
 
-  private updateAllRowControls(): void {
-    const viewports =
-      this.elementRef.nativeElement.querySelectorAll<HTMLElement>(
-        '.row_viewport'
-      );
-
-    viewports.forEach((viewport) => {
-      const rowId = Number(viewport.dataset['rowId']);
-
-      if (Number.isFinite(rowId)) {
-        this.updateRowControls(viewport, rowId);
-      }
-    });
-  }
-
   protected updateRowOpacities(): void {
-    if (this.frameId !== null) {
-      cancelAnimationFrame(this.frameId);
+    const rows = Array.from(
+      this.elementRef.nativeElement.querySelectorAll<HTMLElement>(
+        '.row_block'
+      )
+    );
+
+    const viewportCenter = window.innerHeight / 2;
+
+    let focusedRow: HTMLElement | null = null;
+    let minDistance = Infinity;
+
+    for (const row of rows) {
+      const rect = row.getBoundingClientRect();
+      const center = (rect.top + rect.bottom) / 2;
+      const distance = Math.abs(center - viewportCenter);
+
+      if (distance < minDistance) {
+        minDistance = distance;
+        focusedRow = row;
+      }
     }
 
-    this.frameId = requestAnimationFrame(() => {
-      const rows = Array.from(
-        this.elementRef.nativeElement.querySelectorAll<HTMLElement>(
-          '.row_block'
-        )
-      );
-
-      const viewportCenter = window.innerHeight / 2;
-
-      let focusedRow: HTMLElement | null = null;
-      let minDistance = Infinity;
-
-      for (const row of rows) {
-        const rect = row.getBoundingClientRect();
-        const center = (rect.top + rect.bottom) / 2;
-        const distance = Math.abs(center - viewportCenter);
-
-        if (distance < minDistance) {
-          minDistance = distance;
-          focusedRow = row;
-        }
-      }
-
-      for (const row of rows) {
-        row.style.opacity = row === focusedRow ? '1' : '0.40';
-      }
-
-      this.frameId = null;
-    });
-  }
-
-  protected scrollRow(viewport: HTMLElement, direction: number): void {
-    viewport.scrollBy({
-      left: direction * viewport.clientWidth * 0.85,
-      behavior: 'smooth',
-    });
+    for (const row of rows) {
+      row.style.opacity = row === focusedRow ? '1' : '0.40';
+    }
   }
 
   constructor(
@@ -158,40 +148,44 @@ export class RowSection implements OnChanges, AfterViewInit, OnDestroy {
     private service: HttpService,
     private r: Router,
   ) {
-    this.isContentPage = this.r.url === '/content';
+    const currentPath = this.r.url.split(/[?#]/)[0];
+    this.isContentPage = currentPath === '/content';
   }
 
   ngOnChanges(): void {
       this.buildPosters();
   }
 
-  ngAfterViewInit(): void {
-    this.updateRowOpacities();
-    this.updateAllRowControls();
-  }
-
-  ngOnDestroy(): void {
-    if (this.frameId !== null) {
-      cancelAnimationFrame(this.frameId);
-    }
-  }
-
-
   private buildPosters(): void {
-    const filteredPosters = this.service
-      .mockData()
-      .filter((poster) => this.matchesPosterFilters(poster));
 
-    const availableCollections = COLLECTION_DEFINITIONS.filter((collection) =>
-      filteredPosters.some((poster) =>
-        poster.collectionIds.includes(collection.id)
-      )
+    const filteredPosters = this.service
+    .getAllPosters()
+    .filter((poster) => this.matchesPosterFilters(poster));
+
+    const collections = this.service.getAllCollections();
+
+    const filteredPosterIds = new Set(
+      filteredPosters.map((poster) => poster.id)
     );
 
-    let collectionsToDisplay: typeof COLLECTION_DEFINITIONS[number][] = [];
+    const postersByCollection = new Map<number, Poster[]>(
+      collections.map((collection) => [
+        collection.id,
+        this.service
+        .getPostersByCollectionId(collection.id)
+        .filter((poster) => filteredPosterIds.has(poster.id)),
+      ])
+    );
 
-    // 1. Quando collectionId é informado, exibe somente essa coleção.
+    const availableCollections = collections.filter(
+      (collection) =>
+      (postersByCollection.get(collection.id)?.length ?? 0) > 0
+    );
+
+    let collectionsToDisplay: Collection[] = [];
+
     if (this.collectionId !== null) {
+
       const selectedCollection = availableCollections.find(
         (collection) => collection.id === this.collectionId
       );
@@ -200,46 +194,42 @@ export class RowSection implements OnChanges, AfterViewInit, OnDestroy {
         collectionsToDisplay = [selectedCollection];
       }
 
-    // 2. Quando defaultCollectionNames possui nomes,
-    // exibe uma row para cada coleção informada.
     } else if (this.defaultCollectionNames?.length) {
+
       const selectedCollections = this.defaultCollectionNames
-        .map((name) =>
-          COLLECTION_DEFINITIONS.find(
-            (collection) => collection.name === name
+      .map((name) =>
+           collections.find((collection) => collection.name === name)
           )
-        )
-        .filter(
-          (collection): collection is typeof COLLECTION_DEFINITIONS[number] =>
+          .filter(
+            (collection): collection is Collection =>
             collection !== undefined
-        );
+          );
 
-      // Evita exibir a mesma coleção mais de uma vez.
-      const uniqueCollections = [
-        ...new Map(
-          selectedCollections.map((collection) => [
-            collection.id,
-            collection,
-          ])
-        ).values(),
-      ];
+          const uniqueCollections = [
+            ...new Map(
+              selectedCollections.map((collection) => [
+                collection.id,
+                collection,
+              ])
+            ).values(),
+          ];
 
-      // Mantém somente coleções que possuem posters compatíveis com os filtros.
-      collectionsToDisplay = uniqueCollections.filter((collection) =>
-        availableCollections.some(
-          (available) => available.id === collection.id
-        )
-      );
+          collectionsToDisplay = uniqueCollections.filter(
+            (collection) =>
+            availableCollections.some(
+              (available) => available.id === collection.id
+            )
+          );
 
-    // 3. Quando defaultCollectionNames é null ou vazio,
-    // seleciona uma única coleção aleatória.
     } else {
+
       let selectedCollection = availableCollections.find(
         (collection) =>
-          collection.id === this.selectedRandomCollectionId
+        collection.id === this.selectedRandomCollectionId
       );
 
       if (!selectedCollection && availableCollections.length > 0) {
+
         const randomIndex = Math.floor(
           Math.random() * availableCollections.length
         );
@@ -247,18 +237,23 @@ export class RowSection implements OnChanges, AfterViewInit, OnDestroy {
         selectedCollection = availableCollections[randomIndex];
       }
 
-      this.selectedRandomCollectionId = selectedCollection?.id ?? null;
+      this.selectedRandomCollectionId =
+        selectedCollection?.id ?? null;
 
       if (selectedCollection) {
         collectionsToDisplay = [selectedCollection];
       }
     }
 
-    // Monta as rows aplicando os filtros e o limite individualmente.
-    this.posters = collectionsToDisplay.map((collection) => {
-      const collectionPosters = filteredPosters.filter((poster) =>
-        poster.collectionIds.includes(collection.id)
-      );
+    const limitedCollections =
+      this.rowLimit >= 0
+        ? collectionsToDisplay.slice(0, this.rowLimit)
+        : collectionsToDisplay;
+
+    this.posters = limitedCollections.map((collection) => {
+
+      const collectionPosters =
+        postersByCollection.get(collection.id) ?? [];
 
       return {
         id: collection.id,
@@ -268,19 +263,6 @@ export class RowSection implements OnChanges, AfterViewInit, OnDestroy {
             ? collectionPosters.slice(0, this.posterLimit)
             : collectionPosters,
       };
-    });
-
-    // Atualiza os controles após a reconstrução das rows.
-    this.rowControls = {};
-
-    if (this.frameId !== null) {
-      cancelAnimationFrame(this.frameId);
-    }
-
-    this.frameId = requestAnimationFrame(() => {
-      this.frameId = null;
-      this.updateAllRowControls();
-      this.updateRowOpacities();
     });
   }
 
