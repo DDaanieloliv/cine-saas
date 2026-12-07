@@ -56,7 +56,8 @@ export class RowSection implements OnChanges, AfterViewInit, OnDestroy {
 
   protected isContentPage = false;
 
-  private readonly defaultCollectionNames: string[] = [
+  @Input()
+  public defaultCollectionNames: string[] | null = [
     'High-Tension Thrillers',
     'Films That Touch Your Heart',
     'Nordic Series',
@@ -176,72 +177,112 @@ export class RowSection implements OnChanges, AfterViewInit, OnDestroy {
   }
 
 
-private buildPosters(): void {
-  const filteredPosters = this.service
-    .mockData()
-    .filter((poster) => this.matchesPosterFilters(poster));
+  private buildPosters(): void {
+    const filteredPosters = this.service
+      .mockData()
+      .filter((poster) => this.matchesPosterFilters(poster));
 
-  const availableCollections = COLLECTION_DEFINITIONS.filter((collection) =>
-    filteredPosters.some((poster) =>
-      poster.collectionIds.includes(collection.id)
-    )
-  );
-
-  let selectedCollection = null;
-
-  if (this.collectionId !== null) {
-    selectedCollection =
-      COLLECTION_DEFINITIONS.find(
-        (collection) => collection.id === this.collectionId
-      ) ?? null;
-
-  } else {
-    selectedCollection =
-      availableCollections.find(
-        (collection) =>
-          collection.id === this.selectedRandomCollectionId
-      ) ?? null;
-
-    if (!selectedCollection && availableCollections.length > 0) {
-      const randomIndex = Math.floor(
-        Math.random() * availableCollections.length
-      );
-
-      selectedCollection = availableCollections[randomIndex];
-    }
-
-    this.selectedRandomCollectionId = selectedCollection?.id ?? null;
-  }
-
-  if (!selectedCollection) {
-    this.posters = [];
-  } else {
-    const collectionPosters = filteredPosters.filter((poster) =>
-      poster.collectionIds.includes(selectedCollection.id)
+    const availableCollections = COLLECTION_DEFINITIONS.filter((collection) =>
+      filteredPosters.some((poster) =>
+        poster.collectionIds.includes(collection.id)
+      )
     );
 
-    this.posters = [
-      {
-        id: selectedCollection.id,
-        related_head: selectedCollection.name,
+    let collectionsToDisplay: typeof COLLECTION_DEFINITIONS[number][] = [];
+
+    // 1. Quando collectionId é informado, exibe somente essa coleção.
+    if (this.collectionId !== null) {
+      const selectedCollection = availableCollections.find(
+        (collection) => collection.id === this.collectionId
+      );
+
+      if (selectedCollection) {
+        collectionsToDisplay = [selectedCollection];
+      }
+
+    // 2. Quando defaultCollectionNames possui nomes,
+    // exibe uma row para cada coleção informada.
+    } else if (this.defaultCollectionNames?.length) {
+      const selectedCollections = this.defaultCollectionNames
+        .map((name) =>
+          COLLECTION_DEFINITIONS.find(
+            (collection) => collection.name === name
+          )
+        )
+        .filter(
+          (collection): collection is typeof COLLECTION_DEFINITIONS[number] =>
+            collection !== undefined
+        );
+
+      // Evita exibir a mesma coleção mais de uma vez.
+      const uniqueCollections = [
+        ...new Map(
+          selectedCollections.map((collection) => [
+            collection.id,
+            collection,
+          ])
+        ).values(),
+      ];
+
+      // Mantém somente coleções que possuem posters compatíveis com os filtros.
+      collectionsToDisplay = uniqueCollections.filter((collection) =>
+        availableCollections.some(
+          (available) => available.id === collection.id
+        )
+      );
+
+    // 3. Quando defaultCollectionNames é null ou vazio,
+    // seleciona uma única coleção aleatória.
+    } else {
+      let selectedCollection = availableCollections.find(
+        (collection) =>
+          collection.id === this.selectedRandomCollectionId
+      );
+
+      if (!selectedCollection && availableCollections.length > 0) {
+        const randomIndex = Math.floor(
+          Math.random() * availableCollections.length
+        );
+
+        selectedCollection = availableCollections[randomIndex];
+      }
+
+      this.selectedRandomCollectionId = selectedCollection?.id ?? null;
+
+      if (selectedCollection) {
+        collectionsToDisplay = [selectedCollection];
+      }
+    }
+
+    // Monta as rows aplicando os filtros e o limite individualmente.
+    this.posters = collectionsToDisplay.map((collection) => {
+      const collectionPosters = filteredPosters.filter((poster) =>
+        poster.collectionIds.includes(collection.id)
+      );
+
+      return {
+        id: collection.id,
+        related_head: collection.name,
         related_titles:
           this.posterLimit >= 0
             ? collectionPosters.slice(0, this.posterLimit)
             : collectionPosters,
-      },
-    ];
-  }
+      };
+    });
 
-  if (this.frameId !== null) {
-    cancelAnimationFrame(this.frameId);
-  }
+    // Atualiza os controles após a reconstrução das rows.
+    this.rowControls = {};
 
-  this.frameId = requestAnimationFrame(() => {
-    this.frameId = null;
-    this.updateAllRowControls();
-    this.updateRowOpacities();
-  });
-}
+    if (this.frameId !== null) {
+      cancelAnimationFrame(this.frameId);
+    }
+
+    this.frameId = requestAnimationFrame(() => {
+      this.frameId = null;
+      this.updateAllRowControls();
+      this.updateRowOpacities();
+    });
+  }
 
   private matchesPosterFilters(poster: Poster): boolean {
     const titleFilter = this.poster_title?.trim().toLowerCase();
@@ -251,10 +292,14 @@ private buildPosters(): void {
       poster.poster_title.toLowerCase().includes(titleFilter);
 
     const matchesType =
-      this.type === null || this.type === undefined || poster.type === this.type;
+      this.type === null ||
+      this.type === undefined ||
+      poster.type === this.type;
 
     const matchesYear =
-      this.year === null || this.year === undefined || poster.year === this.year;
+      this.year === null ||
+      this.year === undefined ||
+      poster.year === this.year;
 
     const matchesCountries =
       !this.countries?.length ||
@@ -286,12 +331,12 @@ private buildPosters(): void {
 
     return (
       matchesTitle &&
-        matchesType &&
-        matchesYear &&
-        matchesCountries &&
-        matchesGenre &&
-        matchesLanguage &&
-        matchesEditorPick
+      matchesType &&
+      matchesYear &&
+      matchesCountries &&
+      matchesGenre &&
+      matchesLanguage &&
+      matchesEditorPick
     );
   }
 }
