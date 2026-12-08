@@ -72,3 +72,26 @@
   }
 }
 
+@media (max-width: 480px) {
+  .hero_text_h1 {
+    font-size: clamp(40px, 12vw, 52px);
+  }
+
+  .hero_paragraf {
+    font-size: 16px;
+  }
+
+  .hero_paragraf br {
+    display: none;
+  }
+
+  .hero_options {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .hero_options .btn {
+    width: 100%;
+    text-align: center;
+  }
+}

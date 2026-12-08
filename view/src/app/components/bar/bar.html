@@ -1,27 +1,43 @@
 <nav class="bar_container">
   <div class="nav_container">
 
-    <div class="nav_group">
-      <div class="brand_container" id="">
-        <a class="brand_looking" href="/home">FINE-ARTS</a>
-      </div>
+    <div class="brand_container">
+      <a class="brand_looking" routerLink="/home">FINE-ARTS</a>
+    </div>
+
+    <div class="nav_links" [class.is_open]="menuOpen" id="primary-menu">
       <app-navigation-option />
     </div>
-    <div class="search_container">
-      <input
-         #inputElement
-         id="inputElement"
-         [class.visible]="showInput"
-         type=""
-         name="Search..."
-         placeholder="Search..."
-         >
-     <form>
-        <i
-          class="bi bi-search"
+
+    <div class="nav_actions">
+      <div class="search_container">
+        <input
+          #inputElement
+          id="inputElement"
+          type="search"
+          [class.visible]="showInput"
+          placeholder="Search..."
+        >
+        <button
+          type="button"
+          class="search_toggle"
+          aria-label="Abrir busca"
           (click)="launchInputElement()"
-          ></i>
-     </form>
+        >
+          <i class="bi bi-search"></i>
+        </button>
+      </div>
+
+      <button
+        type="button"
+        class="menu_toggle"
+        [attr.aria-expanded]="menuOpen"
+        aria-controls="primary-menu"
+        aria-label="Abrir menu de navegação"
+        (click)="toggleMenu()"
+      >
+        <i class="bi" [class.bi-list]="!menuOpen" [class.bi-x-lg]="menuOpen"></i>
+      </button>
     </div>
 
   </div>

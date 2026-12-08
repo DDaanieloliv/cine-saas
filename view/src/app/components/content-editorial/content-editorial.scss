@@ -80,3 +80,82 @@
     }
   }
 }
+
+
+@media (max-width: 1100px) {
+  .editorial {
+    .container {
+      padding: 0 32px;
+
+      .editorial_grid {
+        grid-template-columns: minmax(0, 1fr) 220px;
+        column-gap: 40px;
+
+        .editorial_main {
+          grid-column: 1;
+          min-width: 0;
+        }
+      }
+    }
+  }
+}
+
+@media (max-width: 760px) {
+  .editorial {
+    padding: 48px 0;
+
+    .container {
+      padding: 0 24px;
+
+      .editorial_grid {
+        grid-template-columns: minmax(0, 1fr);
+        row-gap: 36px;
+
+        .editorial_main {
+          grid-column: 1;
+
+          .editorial_heading {
+            font-size: 26px;
+            margin-bottom: 20px;
+          }
+
+          .editorial_essay {
+            font-size: 17px;
+            line-height: 1.7;
+          }
+        }
+
+        app-side-details-section {
+          grid-column: 1;
+          position: static;
+          width: 100%;
+        }
+      }
+    }
+  }
+}
+
+@media (max-width: 480px) {
+  .editorial {
+    padding: 36px 0;
+
+    .container {
+      padding: 0 16px;
+
+      .editorial_grid {
+        row-gap: 28px;
+
+        .editorial_main {
+          .editorial_heading {
+            font-size: 24px;
+          }
+
+          .editorial_essay {
+            font-size: 16px;
+            line-height: 1.65;
+          }
+        }
+      }
+    }
+  }
+}

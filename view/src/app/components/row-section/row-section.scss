@@ -124,6 +124,7 @@
   }
 }
 
+
 .poster_card {
   text-decoration: none;
   color: inherit;
@@ -209,11 +210,17 @@
   padding: 0;
 
   .row_viewport {
-    padding: 0;
+    padding: 12px 0;
+    margin: -12px 0;
   }
 
   .poster_card {
     flex: 1;
+
+    &:hover {
+      position: relative;
+      z-index: 2;
+    }
 
     .poster_card_image {
       width: 10vw;
@@ -230,5 +237,50 @@
     overflow-y: visible;
     overflow-clip-margin: 12px;
     scrollbar-width: none;
+  }
+}
+
+
+@media (max-width: 1000px) {
+  .container {
+    padding: 0 32px;
+  }
+}
+
+@media (max-width: 760px) {
+  .container {
+    padding: 0 24px;
+  }
+
+  .row_block {
+    margin-bottom: 32px;
+  }
+
+  .related_head {
+    .related_heading {
+      font-size: 21px;
+    }
+  }
+}
+
+@media (max-width: 480px) {
+  .container {
+    padding: 0 16px;
+  }
+
+  .row_block {
+    margin-bottom: 24px;
+  }
+
+  .related_head {
+    gap: 10px;
+
+    .related_heading {
+      font-size: 19px;
+    }
+  }
+
+  .poster_card {
+    flex-basis: 180px;
   }
 }

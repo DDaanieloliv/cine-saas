@@ -5,10 +5,10 @@
 
   .hero_inner {
     display: grid;
-    grid-template-columns: 44% auto;
+    grid-template-columns: minmax(0, 44fr) minmax(0, 56fr);
     gap: 64px;
     margin-bottom: 80px;
-
+    align-items: center;
   }
 
   button {
@@ -44,6 +44,28 @@
       opacity: 1;
       visibility: visible;
       pointer-events: auto;
+    }
+  }
+}
+
+@media (max-width: 900px) {
+  .hero {
+    padding: 56px var(--page-gutter) 0;
+
+    .hero_inner {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+      margin-bottom: 56px;
+    }
+
+    app-hero-text {
+      grid-column: 1 / -1;
+      width: 100%;
+      min-width: 0;
+    }
+
+    app-hero-stack {
+      display: none;
     }
   }
 }

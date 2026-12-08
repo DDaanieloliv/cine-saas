@@ -3,8 +3,6 @@
   width: 100%;
 
   background: var(--warm-white);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
   position: sticky;
   top: 0px;
   z-index: 999;
@@ -17,8 +15,14 @@
   background: color-mix( in srgb, var(--warm-white) 82%, transparent );
   -webkit-backdrop-filter: saturate(140%) blur(20px);
   backdrop-filter: saturate(140%) blur(20px);
-
   border-bottom-color: var(--black-transparent-1);
+}
+
+
+:host(.menu_open) {
+  background: var(--warm-white);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 
@@ -31,10 +35,10 @@
     align-items: center;
     justify-content: space-between;
     width: 100%;
+    height: 100%;
+
     max-width: 1440px;
     margin: 0 auto;
-    padding: 0 48px;
-    height: 100%;
 
     .nav_group {
       display: flex;
@@ -48,38 +52,75 @@
       align-items: center;
       cursor: pointer;
       gap: 16px;
+    }
 
-      .bi-search {
-        color: var(--gray);
-        transition: color 200ms ease;
+    input {
+      opacity: 0;
+      background: transparent;
+      color: var(--soft-black);
+      border: 2px solid transparent;
+      border-bottom: 2px solid var(--soft-black);
+      transition: width 800ms ease;
+      pointer-events: none;
+      outline: none;
+      width: 0;
 
-        &:hover {
-          color: var(--soft-black);
-          transition: color 200ms ease;
-        }
-      }
-
-      input {
-        opacity: 0;
-        background: transparent;
-        color: var(--soft-black);
-        border: 2px solid transparent;
-        border-bottom: 2px solid var(--soft-black);
-        transition: width 800ms ease;
-        pointer-events: none;
-        outline: none;
-        width: 0;
-
-        &.visible {
-          opacity: 0.6;
-          width: 200px;
-          pointer-events: auto;
-        }
+      &.visible {
+        opacity: 0.6;
+        width: 200px;
+        pointer-events: auto;
       }
     }
   }
 }
 
+.search_toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  box-shadow: none;
+
+  color: var(--gray);
+  cursor: pointer;
+
+  &:hover,
+  &:focus,
+  &:active {
+    border: none;
+    outline: none;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--soft-black);
+    outline-offset: 4px;
+  }
+
+  .bi-search {
+    transition: color 200ms ease;
+  }
+
+  &:hover .bi-search {
+    color: var(--soft-black);
+  }
+}
+
+
+.bi-search {
+  color: var(--gray);
+  transition: color 200ms ease;
+
+  &:hover {
+    color: var(--soft-black);
+    transition: color 200ms ease;
+  }
+}
 
 .brand_container {
   position: relative;
@@ -91,8 +132,96 @@
     color: var(--pure-black);
     font-size: 2rem;
     font-weight: 400;
-
+    width: 140px;
     position: absolute;
     transform: translateY(-42%);
+  }
+}
+
+
+.nav_container {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 48px;
+  padding: 0 var(--page-gutter);
+}
+
+.nav_links {
+  display: flex;
+  align-items: baseline;
+}
+
+.nav_actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-left: auto;
+}
+
+.menu_toggle {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  background: transparent;
+  color: var(--soft-black);
+  font-size: 22px;
+  cursor: pointer;
+}
+
+
+
+@media (max-width: 900px) {
+  .bar_container {
+    height: 64px;
+  }
+
+  .nav_container {
+    gap: 12px;
+    padding: 0 var(--page-gutter);
+  }
+
+  .brand_container {
+    width: auto;
+  }
+
+  .brand_looking {
+    position: static;
+    transform: none;
+    font-size: 1.65rem;
+  }
+
+  .nav_links {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    padding: 20px var(--page-gutter) 24px;
+    background: var(--warm-white);
+    border-bottom: 1px solid var(--warm-beige);
+    box-shadow: 0 12px 24px -18px var(--pure-black);
+  }
+
+  .nav_links.is_open {
+    display: flex;
+  }
+
+  .menu_toggle {
+    display: inline-flex;
+  }
+
+}
+
+@media (max-width: 401px) {
+  .bar_container {
+    .nav_container {
+      input.visible {
+        width: 100px;
+      }
+    }
   }
 }

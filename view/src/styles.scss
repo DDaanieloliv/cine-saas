@@ -55,4 +55,11 @@ app-root {
   /* Typography — Barcode */
   --font-barcode: "Libre Barcode 39 Extended", cursive;
   --font-barcode-letter: "Libre Barcode 39 Extended Text", cursive;
+
+  --page-max: 1440px;
+  --page-gutter: 48px;
 }
+
+@media (max-width: 1000px) { :root { --page-gutter: 32px; } }
+@media (max-width: 760px)  { :root { --page-gutter: 24px; } }
+@media (max-width: 480px)  { :root { --page-gutter: 16px; } }
