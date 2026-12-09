@@ -23,6 +23,18 @@ export class HttpService {
     return this.mockData;
   }
 
+  public getCollectionById(id: number): Collection {
+    const result =  this.mockCollections.find( (collection) => collection.id === id);
+    if (result !== undefined) {
+      return result;
+    } else {
+      throw {
+        toString(){
+          return `No Collection Entity found on MockData`;
+        }};
+    }
+  }
+
   public getByCollectionsByPosterId(id: number): number[] {
     const posters: Poster[] = this.mockData;
     const relatedPosters: Poster[] = posters.filter(
