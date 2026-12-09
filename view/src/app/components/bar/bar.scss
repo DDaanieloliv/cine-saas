@@ -138,6 +138,9 @@
   }
 }
 
+.menu_toggle {
+}
+
 
 .nav_container {
   position: relative;
@@ -212,11 +215,22 @@
 
   .menu_toggle {
     display: inline-flex;
+    transition: color 200ms ease, background 200ms ease;
+
+    i {
+      display: inline-block;
+      font-size: 22px;
+      transition: opacity 200ms ease;
+    }
+
+    &:active i {
+      transform: scale(.85);
+    }
   }
 
 }
 
-@media (max-width: 401px) {
+@media (max-width: 458px) {
   .bar_container {
     .nav_container {
       input.visible {

@@ -18,7 +18,10 @@
           }
 
             <!-- Carousel Component -->
-            <div class="row_scroller" id="">
+            <div
+              class="row_scroller"
+              (mouseenter)="onMouseEnterCarousel()"
+            >
               @if (rowControls[poster.id]?.canScrollLeft) {
                 <button
                   type="button"
@@ -33,7 +36,6 @@
                 class="row_viewport"
                 [attr.data-row-id]="poster.id"
                 (scroll)="updateRowControls(rowViewport, poster.id)"
-                (mouseenter)="onMouseEnterCarousel()"
                 #rowViewport
               >
                 <div class="related_grid" id="">
