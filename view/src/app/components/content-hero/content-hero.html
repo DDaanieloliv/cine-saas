@@ -16,11 +16,11 @@
         type
         <span class="for_most_picked">• Most Picked</span>
         </p>
-        <h1 class="hero_title">Title</h1>
+        <h1 class="hero_title">{{contentPoster?.poster_title}}</h1>
         <div class="hero_tags" id="">
-          <a class="tag" href="">Some Tag</a>
-          <a class="tag" href="">Some Tag</a>
-          <a class="tag" href="">Some Tag</a>
+          @for(genre of genres; track genre) {
+            <a class="tag" href="">{{genre}}</a>
+          }
         </div>
         <div class="hero_body" id="">
           <div class="hero_story" id="">

@@ -3,7 +3,7 @@
   @for (poster of filterContents(); track poster.id) {
     <a class="poster_card"
       routerLink="/content"
-      [queryParams]=""
+      [queryParams]="{title: poster.id}"
     >
       <div class="poster_card_image" id="">
         <picture class="picture"></picture>

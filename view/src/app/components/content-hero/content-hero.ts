@@ -1,5 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, Input } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Poster } from '../../core/model/poster.model';
 
 @Component({
   imports: [ RouterLink ],
@@ -7,7 +8,20 @@ import { RouterLink } from '@angular/router';
   styleUrl: './content-hero.scss',
   templateUrl: './content-hero.html',
 })
-export class ContentHero {
+export class ContentHero  {
 
+  protected genres: string[] = [];
 
+  @Input()
+  public contentPoster: Poster | null = null;
+
+  ngOnInit(){
+    console.log(`${this.contentPoster}`);
+    const propertieGenre = this.contentPoster?.genre;
+    if (propertieGenre !== undefined && propertieGenre !== null) {
+      this.genres = propertieGenre;
+    } else {
+      this.genres = [];
+    }
+  }
 }
